@@ -243,7 +243,9 @@ const BIBLE_BOOKS: BookDef[] = [
     filePrefix: "22_proverbia",
     maxChapter: 31,
     preExtras: [
+      { file: "22_Proverbia_Preliminares", id: "proverbs-preliminares" },
       { file: "22_Proverbia_Argumentum", id: "proverbs-argumentum" },
+      { file: "22_Proverbia_Commentatores", id: "proverbs-commentatores" },
     ],
     extras: [],
   },
@@ -252,6 +254,7 @@ const BIBLE_BOOKS: BookDef[] = [
     filePrefix: "23_ecclesiastes",
     maxChapter: 12,
     preExtras: [
+      { file: "23_Ecclesiastes_Preliminares", id: "ecclesiastes-preliminares" },
       { file: "23_Ecclesiastes_Argumentum", id: "ecclesiastes-argumentum" },
     ],
     extras: [],
@@ -262,8 +265,11 @@ const BIBLE_BOOKS: BookDef[] = [
     maxChapter: 8,
     preExtras: [
       { file: "24_Canticum_Argumentum", id: "songofsolomon-argumentum" },
+      { file: "24_Canticum_Commentatores", id: "songofsolomon-commentatores" },
     ],
-    extras: [],
+    extras: [
+      { file: "24_Canticum_Compendium", id: "songofsolomon-compendium" },
+    ],
   },
   {
     key: "wisdom",
@@ -530,66 +536,99 @@ const BIBLE_BOOKS: BookDef[] = [
     key: "1corinthians",
     filePrefix: "60_i_corinthios",
     maxChapter: 16,
+    preExtras: [
+      { file: "60_i_corinthios_argumentum", id: "1corinthians-argumentum" },
+    ],
     extras: [],
   },
   {
     key: "2corinthians",
     filePrefix: "61_ii_corinthios",
     maxChapter: 13,
+    preExtras: [
+      { file: "61_ii_corinthios_argumentum", id: "2corinthians-argumentum" },
+    ],
     extras: [],
   },
   {
     key: "galatians",
     filePrefix: "62_galatas",
     maxChapter: 6,
+    preExtras: [
+      { file: "62_galatas_argumentum", id: "galatians-argumentum" },
+    ],
     extras: [],
   },
   {
     key: "ephesians",
     filePrefix: "63_ephesios",
     maxChapter: 6,
+    preExtras: [
+      { file: "63_ephesios_argumentum", id: "ephesians-argumentum" },
+    ],
     extras: [],
   },
   {
     key: "philippians",
     filePrefix: "64_philippenses",
     maxChapter: 4,
+    preExtras: [
+      { file: "64_philippenses_argumentum", id: "philippians-argumentum" },
+    ],
     extras: [],
   },
   {
     key: "colossians",
     filePrefix: "65_colossenses",
     maxChapter: 4,
+    preExtras: [
+      { file: "65_colossenses_argumentum", id: "colossians-argumentum" },
+    ],
     extras: [],
   },
   {
     key: "1thessalonians",
     filePrefix: "66_i_thessalonicenses",
     maxChapter: 5,
+    preExtras: [
+      { file: "66_i_thessalonicenses_argumentum", id: "1thessalonians-argumentum" },
+    ],
     extras: [],
   },
   {
     key: "2thessalonians",
     filePrefix: "67_ii_thessalonicenses",
     maxChapter: 3,
+    preExtras: [
+      { file: "67_ii_thessalonicenses_argumentum", id: "2thessalonians-argumentum" },
+    ],
     extras: [],
   },
   {
     key: "1timothy",
     filePrefix: "68_i_timotheum",
     maxChapter: 6,
+    preExtras: [
+      { file: "68_i_timotheum_argumentum", id: "1timothy-argumentum" },
+    ],
     extras: [],
   },
   {
     key: "2timothy",
     filePrefix: "69_ii_timotheum",
     maxChapter: 4,
+    preExtras: [
+      { file: "69_ii_timotheum_argumentum", id: "2timothy-argumentum" },
+    ],
     extras: [],
   },
   {
     key: "titus",
     filePrefix: "70_titum",
     maxChapter: 3,
+    preExtras: [
+      { file: "70_titum_argumentum", id: "titus-argumentum" },
+    ],
     extras: [],
   },
   {
@@ -912,8 +951,10 @@ function extractTitle(html: string): string {
   if (!match) return "Untitled";
   // Title format is "Work Title — Author Name", we want just the work title
   const full = match[1].trim();
-  const dashIdx = full.indexOf(" — ");
-  const title = dashIdx > 0 ? full.substring(0, dashIdx) : full;
+  // (some pages have it the other way round, "Cornelius a Lapide — Work Title")
+  const bare = full.replace(/^Cornelius a Lapide\s+(?:—|--)\s+/, "");
+  const dashIdx = bare.indexOf(" — ");
+  const title = dashIdx > 0 ? bare.substring(0, dashIdx) : bare;
   return title.replace(/&(?!amp;|lt;|gt;|quot;|apos;)/g, "&amp;");
 }
 
@@ -972,11 +1013,16 @@ a {
 type Chapter = { id: string; file: string; title: string };
 type Section = { title: string; chapters: Chapter[] };
 
+/** An XML id may not begin with a digit ("1samuel-1"). */
+function xmlId(id: string): string {
+  return /^\d/.test(id) ? `b${id}` : id;
+}
+
 function buildOpf(bookId: string, bookTitle: string, bookAuthor: string, chapters: Chapter[]): string {
   const manifest = chapters
-    .map((ch) => `    <item id="${ch.id}" href="${ch.file}" media-type="application/xhtml+xml" />`)
+    .map((ch) => `    <item id="${xmlId(ch.id)}" href="${ch.file}" media-type="application/xhtml+xml" />`)
     .join("\n");
-  const spine = chapters.map((ch) => `    <itemref idref="${ch.id}" />`).join("\n");
+  const spine = chapters.map((ch) => `    <itemref idref="${xmlId(ch.id)}" />`).join("\n");
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">
